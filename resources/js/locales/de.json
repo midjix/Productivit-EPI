@@ -329,6 +329,8 @@
             "statut": "Status",
             "statuts": { "en_cours": "läuft", "succes": "Erfolg", "echec": "Fehler" },
             "enCoursInfo": "Ein Import läuft: das Protokoll wird automatisch aktualisiert.",
+            "enAttente": "{n} Import- oder Neuberechnungsanfrage(n) warten seit {depuis} auf die Verarbeitung.",
+            "enAttenteBloquee": "Seit mehr als zwei Minuten wartend: der Verarbeitungsprozess (Queue-Worker, Docker-Compose-Dienst „queue“) läuft vermutlich nicht. Mit „docker compose up -d queue“ starten: die Anfrage wird sofort übernommen.",
             "demarre": "Gestartet am",
             "periode": "Zeitraum",
             "lignes": "Zeilen",

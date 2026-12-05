@@ -29,7 +29,14 @@ const erreursImport = ref({});
 const erreursRecalcul = ref({});
 const envoi = ref(false);
 
-const enCours = computed(() => imports.value.some((i) => i.statut === 'en_cours'));
+/**
+ * Demandes encore en file d'attente (meta.file_attente) : la ligne d'import n'existe qu'une fois
+ * le job pris par le worker. Sans worker, l'Administrateur cliquait et ne voyait rien (05/12/2026) :
+ * on affiche le nombre de demandes en attente et, au-delà de deux minutes, le remède.
+ */
+const fileAttente = computed(() => meta.value?.file_attente ?? { en_attente: 0, depuis: null });
+const attenteBloquee = computed(() => fileAttente.value.en_attente > 0 && !!fileAttente.value.depuis && Date.now() - new Date(fileAttente.value.depuis).getTime() > 2 * 60 * 1000);
+const enCours = computed(() => imports.value.some((i) => i.statut === 'en_cours') || fileAttente.value.en_attente > 0);
 let minuteur = null;
 
 async function charger() {
@@ -159,6 +166,10 @@ const classeStatut = {
         </div>
 
         <UiCard :titre="t('admin.imports.journal')" :sous-titre="t('admin.imports.journalSousTitre')">
+            <div v-if="fileAttente.en_attente > 0" role="status" class="mb-3 rounded-md border px-3 py-2 text-sm" :class="attenteBloquee ? 'border-bad/40 bg-bad/10' : 'border-accent/40 bg-accent/10'">
+                <p class="font-medium text-ink">{{ t('admin.imports.enAttente', { n: fileAttente.en_attente, depuis: dateHeure(fileAttente.depuis) }) }}</p>
+                <p v-if="attenteBloquee" class="mt-1 text-ink-secondary">{{ t('admin.imports.enAttenteBloquee') }}</p>
+            </div>
             <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
                 <select v-model="filtres.source" class="rounded-md border border-border bg-surface px-2 py-1.5 text-ink" :aria-label="t('admin.imports.source')" @change="appliquerFiltres">
                     <option value="">{{ t('admin.imports.toutesSources') }}</option>

@@ -22,13 +22,14 @@ npm run build                                          # assets de production (o
 
 Puis ouvrir **http://127.0.0.1** (pas `localhost` : sous Windows, `localhost` essaie d'abord l'IPv6 et chaque appel attend plusieurs secondes).
 
-Pour que les **imports manuels et recalculs** lancés depuis l'écran d'administration s'exécutent pendant la démo, garder un second terminal ouvert avec le worker de file d'attente :
+Les **imports manuels et recalculs** lancés depuis l'écran d'administration sont exécutés par le service `queue` de Docker Compose (worker de file d'attente), démarré avec les autres par `docker compose up -d`. Vérifier qu'il tourne :
 
 ```powershell
-docker compose exec laravel.test php artisan queue:work --tries=1
+docker compose ps queue          # doit être « Up »
+docker compose up -d queue       # sinon
 ```
 
-(Sans worker, la demande est acceptée et visible « en cours » dans le journal, mais ne s'exécute pas.)
+Sans worker, la demande est acceptée (202) mais **rien n'apparaît dans le journal** : la ligne d'import naît à l'exécution. L'écran affiche alors « N demande(s) en attente de traitement » et, après deux minutes, le remède. Après un changement de `.env`, `docker compose restart queue`.
 
 ## 2. Comptes de démonstration (mot de passe : `password`)
 

@@ -27,7 +27,7 @@ On passe de l'une à l'autre en changeant `DB_DATABASE` dans `.env` ; le script
 
 Règle absolue : **jamais `migrate:fresh --seed` ni `DemoSeeder` sur la base réelle** (le script
 n'utilise que `ReferentielSeeder` : tarifs 8.1 / 8.2 / 9.1 / AUTRE et barème initial). Après une
-bascule, se reconnecter dans le navigateur et relancer le worker `queue:work` s'il tournait.
+bascule, se reconnecter dans le navigateur ; le script redémarre lui-même le worker (service `queue`).
 
 ## 2. Prérequis le jour du chargement
 
@@ -36,8 +36,10 @@ bascule, se reconnecter dans le navigateur et relancer le worker `queue:work` s'
 - `.env` complété par vous seul : `EPILOGG_DB_*`, `DSK_API_URL`, `DSK_API_LOGIN`, `DSK_API_PASSWORD`
   (ou `DSK_API_TOKEN`). Ces valeurs ne sont écrites nulle part ailleurs.
 - Docker Desktop démarré, `docker compose up -d`, puis 30 à 40 s avant la première commande
-  (montage 9p). Deux terminaux : un pour les commandes, un pour le worker si l'on passe par l'écran
-  d'administration.
+  (montage 9p). Le service `queue` (worker de file d'attente) démarre avec les autres : c'est lui qui
+  exécute les imports et recalculs demandés depuis l'écran d'administration. S'il est arrêté, les
+  demandes s'accumulent sans qu'aucune ligne n'apparaisse dans le journal ; l'écran le signale
+  (« N demande(s) en attente ») et `docker compose up -d queue` les fait partir.
 
 ## 3. Préparer la base et le premier administrateur
 

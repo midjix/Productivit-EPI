@@ -61,6 +61,28 @@ class ImportsAdminTest extends TestCase
     }
 
     #[Test]
+    public function le_journal_signale_les_demandes_encore_en_file_d_attente(): void
+    {
+        // Rien en attente : compteur à zéro, pas de date.
+        $this->getJson('/api/admin/imports')
+            ->assertOk()
+            ->assertJsonPath('meta.file_attente.en_attente', 0)
+            ->assertJsonPath('meta.file_attente.depuis', null);
+
+        // Une demande mise en file (file `database`, aucun worker) : le journal reste vide mais l'API le dit.
+        config(['queue.default' => 'database']);
+        $this->postJson('/api/admin/imports', ['source' => 'dsk', 'du' => '2026-10-01', 'au' => '2026-10-31'])->assertStatus(202);
+        $this->postJson('/api/admin/recalculs', ['du' => '2026-10-01', 'au' => '2026-10-31'])->assertStatus(202);
+
+        $reponse = $this->getJson('/api/admin/imports')
+            ->assertOk()
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('meta.file_attente.en_attente', 2);
+        $this->assertNotNull($reponse->json('meta.file_attente.depuis'));
+        $this->assertDatabaseCount('imports', 0);
+    }
+
+    #[Test]
     public function un_import_manuel_est_mis_en_file_d_attente_avec_la_periode_demandee(): void
     {
         Queue::fake();

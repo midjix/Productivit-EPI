@@ -329,6 +329,8 @@
             "statut": "Status",
             "statuts": { "en_cours": "running", "succes": "success", "echec": "failure" },
             "enCoursInfo": "An import is running: the log refreshes automatically.",
+            "enAttente": "{n} import or recalculation request(s) waiting to be processed since {depuis}.",
+            "enAttenteBloquee": "Waiting for more than two minutes: the processing worker (queue worker, Docker Compose “queue” service) is probably not running. Start it with “docker compose up -d queue”: the request will be picked up at once.",
             "demarre": "Started on",
             "periode": "Period",
             "lignes": "Rows",

@@ -10,8 +10,8 @@
                     et le référentiel minimal (tarifs, barème). Ensuite : epi:administrateur,
                     epi:verifier, epi:import.
       basculer      -Vers reel|demo : change DB_DATABASE dans .env. L'application relit .env à
-                    chaque requête (pas de cache de configuration en local) ; relancer le worker
-                    `queue:work` s'il tourne, et se reconnecter dans le navigateur.
+                    chaque requête (pas de cache de configuration en local) ; le worker de file
+                    d'attente (service `queue`) est redémarré ; se reconnecter dans le navigateur.
       etat          base active, existence de la base réelle, sauvegardes présentes.
       sauvegarder   exporte la base réelle (mariadb-dump) dans storage/app/private/sauvegardes/
                     (dossier non versionné). Le fichier est en clair : disque chiffré obligatoire.
@@ -61,6 +61,8 @@ function Ecrire-Base([string] $nom) {
     $contenu = [regex]::Replace($contenu, '(?m)^DB_DATABASE=.*$', "DB_DATABASE=$nom")
     [IO.File]::WriteAllText($envPath, $contenu, [Text.UTF8Encoding]::new($false))
     docker compose exec -T laravel.test php artisan config:clear | Out-Null
+    # Le worker lit .env à son démarrage : sans redémarrage, il continuerait d'écrire dans l'ancienne base.
+    docker compose restart queue 2>$null | Out-Null
 }
 
 $motDePasseRoot = Lire-Env 'DB_PASSWORD'      # compose.yaml : MYSQL_ROOT_PASSWORD = DB_PASSWORD
@@ -117,7 +119,7 @@ switch ($Action) {
         $cible = if ($Vers -eq 'reel') { $BaseReelle } else { $BaseDemo }
         if ($Vers -eq 'reel' -and -not (Base-Existe $BaseReelle)) { throw "La base '$BaseReelle' n'existe pas : lancer d'abord 'preparer'." }
         Ecrire-Base $cible
-        Write-Host "DB_DATABASE=$cible. Relancer le worker (queue:work) s'il tourne, et se reconnecter dans le navigateur." -ForegroundColor Green
+        Write-Host "DB_DATABASE=$cible. Worker de file d'attente redémarré ; se reconnecter dans le navigateur." -ForegroundColor Green
     }
 
     'etat' { Afficher-Etat }

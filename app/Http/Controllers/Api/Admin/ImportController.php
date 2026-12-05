@@ -13,6 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /** Supervision des imports (journal) et import manuel (cas d'utilisation « Importer les données »). */
@@ -34,7 +35,28 @@ class ImportController extends Controller
             ->orderByDesc('id')
             ->paginate(20);
 
-        return ImportResource::collection($imports);
+        return ImportResource::collection($imports)->additional([
+            'meta' => ['file_attente' => $this->fileAttente()],
+        ]);
+    }
+
+    /**
+     * Demandes (import, recalcul) encore en file d'attente. Tant qu'aucun worker ne les a prises,
+     * le journal ne montre rien : la ligne d'import naît à l'exécution. L'écran peut ainsi afficher
+     * « N demande(s) en attente » et, au-delà de quelques minutes, signaler un worker arrêté
+     * (constaté sur le poste de démonstration le 05/12/2026 : neuf clics, aucune trace).
+     * Lu dans la table `jobs` (file `database`) : vide, donc muet, pour toute autre file.
+     *
+     * @return array{en_attente: int, depuis: ?string}
+     */
+    private function fileAttente(): array
+    {
+        $plusAncien = DB::table('jobs')->min('created_at');
+
+        return [
+            'en_attente' => DB::table('jobs')->count(),
+            'depuis' => $plusAncien === null ? null : CarbonImmutable::createFromTimestampUTC((int) $plusAncien)->toIso8601String(),
+        ];
     }
 
     public function show(Import $import): ImportResource

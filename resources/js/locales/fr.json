@@ -329,6 +329,8 @@
             "statut": "Statut",
             "statuts": { "en_cours": "en cours", "succes": "succès", "echec": "échec" },
             "enCoursInfo": "Un import est en cours : le journal se rafraîchit automatiquement.",
+            "enAttente": "{n} demande(s) d'import ou de recalcul en attente de traitement depuis le {depuis}.",
+            "enAttenteBloquee": "Plus de deux minutes d'attente : le processus de traitement (worker de file d'attente, service « queue » de Docker Compose) ne tourne probablement pas. Le lancer avec « docker compose up -d queue » : la demande partira aussitôt.",
             "demarre": "Démarré le",
             "periode": "Période",
             "lignes": "Lignes",

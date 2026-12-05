@@ -24,6 +24,27 @@ services:
             - sail
         depends_on:
             - mariadb
+    queue:
+        # Worker de file d'attente : exécute les imports manuels et les recalculs demandés depuis
+        # l'écran d'administration (jobs en base, QUEUE_CONNECTION=database). Sans lui, les demandes
+        # restent en attente et le journal ne montre rien (constaté le 05/12/2026). Il se relance
+        # seul toutes les heures (--max-time) pour recharger le code ; après un changement de .env :
+        # `docker compose restart queue`.
+        image: 'sail-8.5/app'
+        command: ['php', 'artisan', 'queue:work', '--tries=1', '--timeout=1800', '--sleep=3', '--max-time=3600']
+        restart: unless-stopped
+        environment:
+            WWWUSER: '${WWWUSER}'
+            LARAVEL_SAIL: 1
+        volumes:
+            - '.:/var/www/html'
+        networks:
+            - sail
+        depends_on:
+            mariadb:
+                condition: service_healthy
+            laravel.test:
+                condition: service_started
     mariadb:
         image: 'mariadb:12.3'
         ports:
