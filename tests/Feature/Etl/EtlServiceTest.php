@@ -15,11 +15,11 @@ use App\Etl\Dto\SalarieEpilogg;
 use App\Etl\Dto\TypeSuiviEpilogg;
 use App\Models\CategorieSuivi;
 use App\Models\CompteDsk;
-use App\Models\DonneeDsk;
 use App\Models\DonneeEpilogg;
 use App\Models\Import;
 use App\Models\Service;
 use App\Models\StatistiqueMensuelle;
+use App\Models\Tarif;
 use App\Models\User;
 use App\Services\EtlService;
 use Carbon\CarbonImmutable;
@@ -154,13 +154,33 @@ class EtlServiceTest extends TestCase
     }
 
     #[Test]
+    public function le_libelle_et_l_activite_d_un_service_regles_par_l_administrateur_ne_sont_jamais_ecrases_par_l_import(): void
+    {
+        $etl = app(EtlService::class);
+        $etl->importerDsk($this->du, $this->au);
+        $this->assertSame('Service Psychologique', Service::where('code', 'PSY')->value('nom'), 'création : libellé DSK');
+
+        // L'Administrateur renomme et désactive (écran Organigramme), puis DSK change aussi son libellé.
+        Service::where('code', 'PSY')->update(['nom' => 'Psychologie', 'actif' => false]);
+        $this->dsk->departements[] = new DepartementDsk('FU', 'Follow Up', true);
+        $this->dsk->departements[1] = new DepartementDsk('PSY', 'PSY', true);
+
+        $etl->importerDsk($this->du, $this->au);
+
+        $psy = Service::where('code', 'PSY')->first();
+        $this->assertSame('Psychologie', $psy->nom, 'le libellé choisi par l\'Administrateur est conservé');
+        $this->assertFalse($psy->actif, 'l\'état choisi par l\'Administrateur est conservé');
+        $this->assertSame('Follow Up', Service::where('code', 'FU')->value('nom'), 'nouveau département créé avec le libellé DSK');
+    }
+
+    #[Test]
     public function le_tarif_choisi_par_l_administrateur_n_est_jamais_ecrase_par_l_import(): void
     {
         $etl = app(EtlService::class);
         $etl->importerEpilogg($this->du, $this->au);
 
         $comite = CategorieSuivi::where('epilogg_attend_type_id', 13)->first();
-        $comite->update(['tarif_id' => \App\Models\Tarif::where('code', '8.1')->first()->id]);
+        $comite->update(['tarif_id' => Tarif::where('code', '8.1')->first()->id]);
 
         $etl->importerEpilogg($this->du, $this->au);
 

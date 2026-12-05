@@ -17,6 +17,7 @@ use App\Models\Tarif;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
@@ -82,11 +83,15 @@ class EtlService
         });
     }
 
-    /** @return \Illuminate\Support\Collection<string, int> codeDept => service_id */
+    /** @return Collection<string, int> codeDept => service_id */
     private function synchroniserServices()
     {
+        // Nouveau département → service créé avec le libellé et l'état DSK. Un service existant n'est
+        // pas retouché : libellé et activité sont ajustables par l'Administrateur (Organigramme) et
+        // l'import ne les écrase jamais, comme pour les compteurs et les tarifs. Constaté le
+        // 05/12/2026 : « FU » renommé « Follow Up » puis remis à « FU » par le réimport.
         foreach ($this->dsk->departements() as $d) {
-            Service::updateOrCreate(['code' => $d->codeDept], ['nom' => $d->libelle, 'actif' => $d->actif]);
+            Service::firstOrCreate(['code' => $d->codeDept], ['nom' => $d->libelle, 'actif' => $d->actif]);
         }
 
         return Service::pluck('id', 'code');
@@ -96,7 +101,7 @@ class EtlService
      * Nouveaux compteurs → catégorie « autre », hors total, en attente de qualification.
      * La classification faite par l'Administrateur n'est JAMAIS écrasée par l'import.
      *
-     * @return \Illuminate\Support\Collection<int, int> noAccount => compte_dsk_id
+     * @return Collection<int, int> noAccount => compte_dsk_id
      */
     private function synchroniserComptesDsk()
     {
@@ -122,7 +127,7 @@ class EtlService
      * existant ne sont jamais touchés ; un nouveau salarié reçoit un mot de passe aléatoire
      * (il ne peut pas se connecter tant que l'Administrateur n'en a pas défini un).
      *
-     * @return \Illuminate\Support\Collection<int, int> noPers => user_id
+     * @return Collection<int, int> noPers => user_id
      */
     private function synchroniserSalariesDsk(CarbonInterface $du, CarbonInterface $au, $services, array &$resume)
     {
@@ -215,7 +220,7 @@ class EtlService
      * Types de suivi → `categories_suivi` (clé : id EpiLogg). Le tarif est déduit du rate_name
      * à la CRÉATION seulement ; un tarif choisi par l'Administrateur n'est jamais écrasé.
      *
-     * @return \Illuminate\Support\Collection<int, int> attend_type_id => categorie_suivi_id
+     * @return Collection<int, int> attend_type_id => categorie_suivi_id
      */
     private function synchroniserTypesSuivi(array &$resume)
     {
@@ -249,7 +254,7 @@ class EtlService
      * DSK dont l'email correspond. L'appariement est persisté (`epilogg_user_id`) ; les comptes
      * EpiLogg actifs sans correspondance sont remontés à l'Administrateur.
      *
-     * @return \Illuminate\Support\Collection<int, int> epilogg user id => user_id
+     * @return Collection<int, int> epilogg user id => user_id
      */
     private function apparierSalariesEpilogg(array &$resume)
     {
